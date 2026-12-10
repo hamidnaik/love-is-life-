@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Love is Life 💖</title>
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#d63384">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        :root { --primary: #d63384; --bg: #f4f4f9; --white: #ffffff; }
+        * { box-sizing: border-box; font-family: 'Vazirmatn', Tahoma, sans-serif; }
+        body { background-color: var(--bg); margin: 0; padding: 10px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        
+        .login-box { background: var(--white); padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
+        .login-box input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 8px; text-align: center; font-size: 16px; }
+        .login-box button { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; margin-bottom: 10px;}
+        
+        .hidden { display: none !important; }
+
+        .app-container { display: none; background: var(--white); border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 500px; height: 90vh; flex-direction: column; overflow: hidden; }
+        .header { background: var(--primary); color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .header h2 { margin: 0; font-size: 18px; }
+        .wallet { display: flex; justify-content: space-around; padding: 10px; background: #fff0f5; border-bottom: 1px solid #f0d0e0; font-weight: bold; font-size: 14px; }
+        .chat-area { flex: 1; padding: 15px; overflow-y: auto; background: #f9f9f9; display: flex; flex-direction: column; gap: 10px; }
+        .message { max-width: 80%; padding: 10px 15px; border-radius: 15px; font-size: 14px; }
+        .message.me { background: var(--primary); color: white; align-self: flex-start; border-bottom-right-radius: 2px; }
+        .message.them { background: #e9e9e9; color: #333; align-self: flex-end; border-bottom-left-radius: 2px; }
+        .input-area { padding: 10px; background: white; border-top: 1px solid #eee; display: flex; gap: 8px; align-items: center; }
+        .input-area input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 25px; outline: none; }
+        .input-area button { border: none; border-radius: 25px; cursor: pointer; font-weight: bold; padding: 12px; }
+        .btn-send { background: var(--primary); color: white; }
+        .btn-gift { background: #ffc107; }
+        .btn-video { background: #0d6efd; color: white; }
+
+        .video-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); flex-direction: column; justify-content: center; align-items: center; z-index: 2000; }
+        .video-container { width: 90%; max-width: 400px; height: 60vh; background: #000; border-radius: 15px; overflow: hidden; position: relative; }
+        #remoteVideo { width: 100%; height: 100%; object-fit: cover; }
+        #localVideo { width: 100px; height: 150px; position: absolute; bottom: 10px; left: 10px; border-radius: 10px; border: 2px solid white; object-fit: cover; background: #333; z-index: 10;}
+    </style>
+</head>
+<body>
+
+    <!-- صفحه ورود با موبایل -->
+    <div class="login-box" id="loginScreen">
+        <h1>Love is Life 💖</h1>
+        <div id="step1">
+            <p>شماره موبایل خود را وارد کنید</p>
+            <input type="tel" id="phoneInput" placeholder="مثلا: 0700123456" style="direction:ltr;">
+            <button onclick="sendOTP()">دریافت کد تایید</button>
+        </div>
+        <div id="step2" class="hidden">
+            <p>کد ۴ رقمی ارسال شده را وارد کنید</p>
+            <input type="number" id="otpInput" placeholder="----" style="direction:ltr; letter-spacing: 10px; font-size: 24px;">
+            <button onclick="verifyOTP()">ورود به اپلیکیشن</button>
+            <p id="debugCode" style="color: red; font-size: 12px;"></p>
+        </div>
+    </div>
+
+    <!-- صفحه چت -->
+    <div class="app-container" id="chatScreen">
+        <div class="header">
+            <h2>چت با <span id="otherUserName"></span></h2>
+            <button onclick="logout()" style="background: rgba(255,255,255,0.2); border:none; color:white; padding:5px 10px; border-radius:5px;">خروج</button>
+        </div>
+        <div class="wallet">
+            <span>سکه: <span id="walletCoins" style="color: #d63384;">0</span> 🪙</span>
+            <span>الماس: <span id="walletDiamonds" style="color: #0d6efd;">0</span> 💎</span>
+            <button onclick="buyCoins()" style="background: #28a745; color: white; border: none; padding: 5px 10px; border-radius: 5px; font-size: 12px;">+ خرید</button>
+            <label style="background:#6c757d; color:white; padding:5px 10px; border-radius:5px; font-size:12px; cursor:pointer;">
+                عکس پروفایل
+                <input type="file" id="profileUpload" accept="image/*" style="display:none;" onchange="uploadProfilePic()">
+            </label>
+        </div>
+        <div class="chat-area" id="chatArea"></div>
+        <div class="input-area">
+            <button class="btn-video" onclick="startVideoCall()">📹</button>
+            <button class="btn-gift" onclick="sendGift(4, 'تاج', 1000)">🎁</button>
+            <input type="text" id="messageInput" placeholder="پیام شما... (۱۰ سکه)" onkeypress="handleEnter(event)">
+            <button class="btn-send" onclick="sendMessage()">ارسال</button>
+        </div>
+    </div>
+
+    <!-- مودال ویدیو -->
+    <div class="video-modal" id="videoModal">
+        <h3 style="color:white;" id="videoStatus">در حال اتصال...</h3>
+        <div class="video-container">
+            <video id="remoteVideo" autoplay playsinline></video>
+            <video id="localVideo" autoplay playsinline muted></video>
+        </div>
+        <button onclick="endCall()" style="background: red; color: white; padding: 10px 30px; border-radius: 20px; margin-top: 20px; border:none; font-weight:bold;">قطع تماس</button>
+    </div>
+
+    <script>
+        const API_URL = window.location.origin + '/api';
+        let MY_ID = null;
+        let OTHER_ID = null;
+        let balanceInterval = null;
+        let messageInterval = null;
+        
+        // تنظیمات ویدیو
+        let peer = null; let localStream = null; let currentCall = null;
+        
+        // نرخ ارز (شبیه‌سازی شده برای افغانستان، پاکستان و آمریکا)
+        // در دنیای واقعی این از یک API خوانده می‌شود
+        const exchangeRates = {
+            'AF': { currency: 'افغانی', rate: 70, symbol: '؋' }, // 1 دلار = 70 افغانی
+            'PK': { currency: 'روپیه', rate: 280, symbol: 'Rs' },
+            'US': { currency: 'دلار', rate: 1, symbol: '$' }
+        };
+        let currentCurrency = exchangeRates['AF']; // پیش‌فرض افغانستان
+
+        // تشخیص خودکار کشور (برای سادگی، فعلا افغانستان فرض می‌کنیم. در نسخه واقعی از IP استفاده می‌شود)
+        // اگر روی سرور واقعی باشید، می‌توانید از API های Geolocation استفاده کنید.
+        function detectCurrency() {
+            // شما می‌توانید این را به یک منوی کشویی برای کاربر تبدیل کنید
+            console.log("ارز فعلی:", currentCurrency.currency);
+        }
+
+        async function sendOTP() {
+            const phone = document.getElementById('phoneInput').value.trim();
+            if(!phone || phone.length < 9) return alert('شماره موبایل صحیح نیست');
+
+            const res = await fetch(`${API_URL}/send_otp`, {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ phone: phone })
+            });
+            const data = await res.json();
+            
+            if(data.status === 'success') {
+                document.getElementById('step1').classList.add('hidden');
+                document.getElementById('step2').classList.remove('hidden');
+                // برای تست، کد را نشان می‌دهیم (در دنیای واقعی این کار را نمی‌کنیم)
+                if(data.debug_code) {
+                    document.getElementById('debugCode').innerText = `کد تست: ${data.debug_code}`;
+                }
+            } else {
+                alert(data.message);
+            }
+        }
+
+        async function verifyOTP() {
+            const phone = document.getElementById('phoneInput').value.trim();
+            const code = document.getElementById('otpInput').value.trim();
+            
+            const res = await fetch(`${API_URL}/verify_otp`, {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ phone: phone, code: code })
+            });
+            const data = await res.json();
+            
+            if(data.status === 'success') {
+                MY_ID = phone;
+                // برای تست، فرض می‌کنیم نفر دوم هم با شماره‌ای دیگر لاگین می‌کند
+                OTHER_ID = "0700000000"; 
+                localStorage.setItem('myId', MY_ID);
+                startApp();
+            } else {
+                alert(data.message);
+            }
+        }
+
+        function startApp() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('chatScreen').style.display = 'flex';
+            document.getElementById('otherUserName').innerText = OTHER_ID;
+            
+            detectCurrency();
+            updateBalance();
+            loadMessages();
+            initPeer();
+
+            if(balanceInterval) clearInterval(balanceInterval);
+            if(messageInterval) clearInterval(messageInterval);
+            balanceInterval = setInterval(updateBalance, 3000);
+            messageInterval = setInterval(loadMessages, 2000);
+        }
+
+        function logout() {
+            localStorage.removeItem('myId');
+            location.reload();
+        }
+
+        async function updateBalance() {
+            if(!MY_ID) return;
+            const res = await fetch(`${API_URL}/login_check/${MY_ID}`);
+            const data = await res.json();
+            if(data.status === 'success') {
+                document.getElementById('walletCoins').innerText = data.user.coins;
+                document.getElementById('walletDiamonds').innerText = data.user.diamonds;
+            } else if (data.status === 'banned') {
+                alert('حساب شما مسدود شده است.');
+                logout();
+            }
+        }
+
+        async function loadMessages() {
+            if(!MY_ID) return;
+            const res = await fetch(`${API_URL}/messages/${MY_ID}/${OTHER_ID}`);
+            const msgs = await res.json();
+            const chatArea = document.getElementById('chatArea');
+            chatArea.innerHTML = '';
+            msgs.forEach(m => {
+                const div = document.createElement('div');
+                div.className = `message ${m.sender_id === MY_ID ? 'me' : 'them'}`;
+                div.innerText = m.text;
+                chatArea.appendChild(div);
+            });
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            if(!text) return;
+            const res = await fetch(`${API_URL}/send_message`, {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ sender_id: MY_ID, receiver_id: OTHER_ID, text: text })
+            });
+            const data = await res.json();
+            if(data.status === 'error') alert(data.message);
+            else { input.value = ''; loadMessages(); updateBalance(); }
+        }
+
+        function handleEnter(e) { if(e.key === 'Enter') sendMessage(); }
+
+        async function buyCoins() {
+            // محاسبه قیمت به ارز محلی
+            // فرض: 1000 سکه = 10 دلار
+            const usdPrice = 10;
+            const localPrice = (usdPrice * currentCurrency.rate).toFixed(2);
+            
+            if(confirm(`خرید ۱۰۰۰ سکه به قیمت ${localPrice} ${currentCurrency.currency} (${currentCurrency.symbol})\nآیا موافق هستید؟`)) {
+                await fetch(`${API_URL}/buy_coins`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ user_id: MY_ID, amount: 1000 }) });
+                alert('خرید موفق!'); updateBalance();
+            }
+        }
+
+        async function sendGift(id, name, price) {
+            if(!confirm(`ارسال ${name} (${price} سکه)؟`)) return;
+            const res = await fetch(`${API_URL}/send_gift`, {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ sender_id: MY_ID, receiver_id: OTHER_ID, gift_id: id })
+            });
+            const data = await res.json();
+            if(data.status === 'error') alert(data.message);
+            else { alert(data.message); updateBalance(); }
+        }
+
+        async function uploadProfilePic() {
+            const fileInput = document.getElementById('profileUpload');
+            if(!fileInput.files[0]) return;
+            const formData = new FormData();
+            formData.append('user_id', MY_ID);
+            formData.append('file', fileInput.files[0]);
+            await fetch(`${API_URL}/upload_pic`, { method: 'POST', body: formData });
+            alert('عکس آپلود شد!');
+        }
+
+        // ویدیو چت
+        function initPeer() {
+            peer = new Peer('love_user_' + MY_ID.replace(/[^0-9]/g, '')); // حذف کاراکترهای غیرعددی از شماره
+            peer.on('call', function(call) {
+                if(confirm("تماس ویدیویی ورودی!")) {
+                    navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(function(stream) {
+                        document.getElementById('videoModal').style.display = 'flex';
+                        document.getElementById('localVideo').srcObject = stream;
+                        call.answer(stream);
+                        call.on('stream', function(remoteStream) {
+                            document.getElementById('remoteVideo').srcObject = remoteStream;
+                        });
+                        currentCall = call;
+                    });
+                } else { call.close(); }
+            });
+        }
+
+        function startVideoCall() {
+            const targetId = 'love_user_' + OTHER_ID.replace(/[^0-9]/g, '');
+            document.getElementById('videoModal').style.display = 'flex';
+            navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(function(stream) {
+                document.getElementById('localVideo').srcObject = stream;
+                localStream = stream;
+                const call = peer.call(targetId, stream);
+                call.on('stream', function(remoteStream) {
+                    document.getElementById('remoteVideo').srcObject = remoteStream;
+                });
+                currentCall = call;
+            }).catch(err => { alert("دوربین خطا دارد!"); endCall(); });
+        }
+
+        function endCall() {
+            if(currentCall) currentCall.close();
+            if(localStream) localStream.getTracks().forEach(track => track.stop());
+            document.getElementById('videoModal').style.display = 'none';
+        }
+
+        window.onload = () => {
+            const savedId = localStorage.getItem('myId');
+            if(savedId) { MY_ID = savedId; OTHER_ID = "0700000000"; startApp(); }
+        };
+    </script>
+</body>
+</html>
